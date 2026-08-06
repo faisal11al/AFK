@@ -160,7 +160,7 @@ title.TextSize = 20; title.TextColor3 = Color3.fromRGB(70, 130, 180)
 title.TextXAlignment = Enum.TextXAlignment.Left
 
 local miniBtn = Instance.new("TextButton", gui)
-miniBtn.Name = "AFKMini"; miniBtn.Size = UDim2.new(0, 50, 0, 50); miniBtn.Position = UDim2.new(0.1, 0, 0.1, 0)
+miniBtn.Name = "AFKMini"; miniBtn.Size = UDim2.new(0, 50, 0, 50); miniBtn.Position = UDim2.new(0, 10, 0.5, -25)
 miniBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255); miniBtn.Visible = false; miniBtn.Text = "AFK"
 miniBtn.Font = Enum.Font.GothamBold; miniBtn.TextColor3 = Color3.fromRGB(70, 130, 180); miniBtn.TextSize = 14
 Instance.new("UICorner", miniBtn).CornerRadius = UDim.new(1, 0)
@@ -220,6 +220,7 @@ local settingsPage = makeTab("إعدادات")
 ----------------------------------------------------------------
 local selectedName = nil
 local currentCommands = {"explode", "res", "ice", "jc", "loopwarp", "blur", "loopkill"}
+local prefix = ";"
 
 local function sendCmd(msg)
     pcall(function() ReplicatedStorage.RemoteEvents.DataService:FireServer(msg) end)
@@ -243,14 +244,14 @@ selectedLabel.BackgroundTransparency = 1; selectedLabel.Position = UDim2.new(0, 
 selectedLabel.Font = Enum.Font.GothamSemibold; selectedLabel.TextSize = 13; selectedLabel.TextColor3 = Color3.fromRGB(50, 50, 50); selectedLabel.Text = "اختر لاعب من القائمة"
 
 local resultBox = Instance.new("TextBox", copyPage)
-resultBox.Size = UDim2.new(1, -20, 0, 60); resultBox.Position = UDim2.new(0, 10, 0, 85)
+resultBox.Size = UDim2.new(1, -20, 0, 50); resultBox.Position = UDim2.new(0, 10, 0, 85)
 resultBox.BackgroundColor3 = Color3.fromRGB(240, 248, 255); resultBox.Text = "—"; resultBox.TextWrapped = true; resultBox.TextEditable = false
-resultBox.Font = Enum.Font.Code; resultBox.TextSize = 11; Instance.new("UICorner", resultBox).CornerRadius = UDim.new(0, 8)
+resultBox.Font = Enum.Font.Code; resultBox.TextSize = 10; Instance.new("UICorner", resultBox).CornerRadius = UDim.new(0, 8)
 
 local function updateResult()
     if selectedName and #currentCommands > 0 then
         local str = ""
-        for i, cmd in ipairs(currentCommands) do str = str .. (i == 1 and "" or " ") .. ";" .. cmd .. " " .. selectedName end
+        for i, cmd in ipairs(currentCommands) do str = str .. (i == 1 and "" or " ") .. prefix .. cmd .. " " .. selectedName end
         resultBox.Text = str
     else resultBox.Text = "—" end
 end
@@ -262,8 +263,8 @@ local function refreshPlayers()
     for _, p in ipairs(Players:GetPlayers()) do
         if p ~= LocalPlayer then
             local chip = Instance.new("TextButton", playersBar)
-            chip.Size = UDim2.new(0, 0, 1, -8); chip.AutomaticSize = Enum.AutomaticSize.X; chip.BackgroundColor3 = Color3.fromRGB(220, 230, 240)
-            chip.Font = Enum.Font.GothamBold; chip.Text = p.Name; chip.TextSize = 12; Instance.new("UICorner", chip).CornerRadius = UDim.new(0, 8)
+            chip.Size = UDim2.new(0, 80, 1, -8); chip.BackgroundColor3 = Color3.fromRGB(220, 230, 240)
+            chip.Font = Enum.Font.GothamBold; chip.Text = p.Name; chip.TextSize = 10; Instance.new("UICorner", chip).CornerRadius = UDim.new(0, 8)
             chip.MouseButton1Click:Connect(function()
                 selectedName = p.Name; selectedLabel.Text = "تم اختيار: " .. p.Name
                 for _, ch in pairs(playerChips) do TweenService:Create(ch, TweenInfo.new(0.12), {BackgroundColor3 = Color3.fromRGB(220, 230, 240)}):Play() end
@@ -277,39 +278,64 @@ end
 refreshPlayers(); Players.PlayerAdded:Connect(refreshPlayers); Players.PlayerRemoving:Connect(refreshPlayers)
 
 local copyBtn = Instance.new("TextButton", copyPage)
-copyBtn.Size = UDim2.new(1, -20, 0, 40); copyBtn.Position = UDim2.new(0, 10, 0, 155)
-copyBtn.BackgroundColor3 = Color3.fromRGB(135, 206, 250); copyBtn.Text = "نسخ الأوامر 📋"; copyBtn.Font = Enum.Font.GothamBold; copyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+copyBtn.Size = UDim2.new(1, -20, 0, 34); copyBtn.Position = UDim2.new(0, 10, 0, 140)
+copyBtn.BackgroundColor3 = Color3.fromRGB(135, 206, 250); copyBtn.Text = "نسخ الأوامر 📋"; copyBtn.Font = Enum.Font.GothamBold; copyBtn.TextColor3 = Color3.fromRGB(255, 255, 255); copyBtn.TextSize = 12
 Instance.new("UICorner", copyBtn).CornerRadius = UDim.new(0, 8)
 copyBtn.MouseButton1Click:Connect(function()
-    if resultBox.Text ~= "—" then
-        setclipboard(resultBox.Text)
-        copyBtn.Text = "تم النسخ! ✓"
-        task.delay(1.5, function() copyBtn.Text = "نسخ الأوامر 📋" end)
-    end
+    if resultBox.Text ~= "—" then setclipboard(resultBox.Text); copyBtn.Text = "تم النسخ! ✓"; task.delay(1.5, function() copyBtn.Text = "نسخ الأوامر 📋" end) end
 end)
+
+-- أزرار السبام
+local spamFrame = Instance.new("Frame", copyPage)
+spamFrame.Size = UDim2.new(1, -20, 0, 120); spamFrame.Position = UDim2.new(0, 10, 0, 185); spamFrame.BackgroundTransparency = 1
+local spamLayout = Instance.new("UIListLayout", spamFrame); spamLayout.Padding = UDim.new(0, 6)
+
+local spamRunning = {}
+local function makeSpamRow(text, msgFunc)
+    local row = Instance.new("Frame", spamFrame); row.Size = UDim2.new(1, 0, 0, 34); row.BackgroundTransparency = 1
+    local lbl = Instance.new("TextLabel", row); lbl.Size = UDim2.new(0.4, 0, 1, 0); lbl.BackgroundColor3 = Color3.fromRGB(240, 248, 255); lbl.Text = text; lbl.Font = Enum.Font.GothamBold; lbl.TextSize = 11; Instance.new("UICorner", lbl).CornerRadius = UDim.new(0, 8)
+    local startBtn = Instance.new("TextButton", row); startBtn.Size = UDim2.new(0.28, 0, 1, 0); startBtn.Position = UDim2.new(0.42, 0, 0, 0); startBtn.BackgroundColor3 = Color3.fromRGB(135, 206, 250); startBtn.Text = "تشغيل"; startBtn.Font = Enum.Font.GothamBold; startBtn.TextSize = 11; Instance.new("UICorner", startBtn).CornerRadius = UDim.new(0, 8)
+    local stopBtn = Instance.new("TextButton", row); stopBtn.Size = UDim2.new(0.28, 0, 1, 0); stopBtn.Position = UDim2.new(0.72, 0, 0, 0); stopBtn.BackgroundColor3 = Color3.fromRGB(220, 230, 240); stopBtn.Text = "ايقاف"; stopBtn.Font = Enum.Font.GothamBold; stopBtn.TextSize = 11; Instance.new("UICorner", stopBtn).CornerRadius = UDim.new(0, 8)
+
+    startBtn.MouseButton1Click:Connect(function()
+        if not selectedName then return end
+        spamRunning[text] = true; startBtn.Text = "شغال ✓"; startBtn.BackgroundColor3 = Color3.fromRGB(100, 149, 237)
+        task.spawn(function()
+            while spamRunning[text] do
+                if selectedName then sendCmd(msgFunc(selectedName, prefix)) end
+                task.wait(0.1)
+            end
+        end)
+    end)
+    stopBtn.MouseButton1Click:Connect(function() spamRunning[text] = false; startBtn.Text = "تشغيل"; startBtn.BackgroundColor3 = Color3.fromRGB(135, 206, 250) end)
+end
+
+makeSpamRow("سبام عادي", function(n, p) return p.."logs "..n end)
+makeSpamRow("سبام قوي", function(n, p) return p.."kill "..n.." "..p.."re "..n end)
+makeSpamRow("سبام مشرف", function(n, p) return p.."tp "..n.." me "..p.."freeze "..n end)
 
 ----------------------------------------------------------------
 -- Page: إعدادات (Settings)
 ----------------------------------------------------------------
+local prefixRow = Instance.new("Frame", settingsPage)
+prefixRow.Size = UDim2.new(1, -20, 0, 30); prefixRow.Position = UDim2.new(0, 10, 0, 10); prefixRow.BackgroundTransparency = 1
+local prefixInput = Instance.new("TextBox", prefixRow); prefixInput.Size = UDim2.new(0.4, 0, 1, 0); prefixInput.BackgroundColor3 = Color3.fromRGB(240, 248, 255); prefixInput.Text = ";"; prefixInput.Font = Enum.Font.GothamBold; Instance.new("UICorner", prefixInput).CornerRadius = UDim.new(0, 8)
+prefixInput.FocusLost:Connect(function() prefix = prefixInput.Text; updateResult() end)
+
 local addRow = Instance.new("Frame", settingsPage)
-addRow.Size = UDim2.new(1, -20, 0, 30); addRow.Position = UDim2.new(0, 10, 0, 10); addRow.BackgroundTransparency = 1
-local addInput = Instance.new("TextBox", addRow)
-addInput.Size = UDim2.new(0.75, 0, 1, 0); addInput.BackgroundColor3 = Color3.fromRGB(240, 248, 255); addInput.PlaceholderText = "أمر جديد..."
-Instance.new("UICorner", addInput).CornerRadius = UDim.new(0, 8)
-local addBtn = Instance.new("TextButton", addRow)
-addBtn.Size = UDim2.new(0.2, 0, 1, 0); addBtn.Position = UDim2.new(0.8, 0, 0, 0); addBtn.BackgroundColor3 = Color3.fromRGB(135, 206, 250); addBtn.Text = "+"
-Instance.new("UICorner", addBtn).CornerRadius = UDim.new(0, 8)
+addRow.Size = UDim2.new(1, -20, 0, 30); addRow.Position = UDim2.new(0, 10, 0, 50); addRow.BackgroundTransparency = 1
+local addInput = Instance.new("TextBox", addRow); addInput.Size = UDim2.new(0.75, 0, 1, 0); addInput.BackgroundColor3 = Color3.fromRGB(240, 248, 255); addInput.PlaceholderText = "أمر جديد..."; Instance.new("UICorner", addInput).CornerRadius = UDim.new(0, 8)
+local addBtn = Instance.new("TextButton", addRow); addBtn.Size = UDim2.new(0.2, 0, 1, 0); addBtn.Position = UDim2.new(0.8, 0, 0, 0); addBtn.BackgroundColor3 = Color3.fromRGB(135, 206, 250); addBtn.Text = "+"; Instance.new("UICorner", addBtn).CornerRadius = UDim.new(0, 8)
 
 local cmdScroll = Instance.new("ScrollingFrame", settingsPage)
-cmdScroll.Size = UDim2.new(1, -20, 1, -50); cmdScroll.Position = UDim2.new(0, 10, 0, 50); cmdScroll.BackgroundTransparency = 1; cmdScroll.ScrollBarThickness = 3; cmdScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+cmdScroll.Size = UDim2.new(1, -20, 1, -100); cmdScroll.Position = UDim2.new(0, 10, 0, 90); cmdScroll.BackgroundTransparency = 1; cmdScroll.ScrollBarThickness = 3; cmdScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 local cmdLayout = Instance.new("UIListLayout", cmdScroll); cmdLayout.Padding = UDim.new(0, 4)
 
 local function refreshCmdList()
     for _, v in pairs(cmdScroll:GetChildren()) do if v:IsA("Frame") then v:Destroy() end end
     for i, cmd in ipairs(currentCommands) do
-        local row = Instance.new("Frame", cmdScroll)
-        row.Size = UDim2.new(1, 0, 0, 28); row.BackgroundColor3 = Color3.fromRGB(240, 248, 255); Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
-        local lbl = Instance.new("TextLabel", row); lbl.Size = UDim2.new(0.7, 0, 1, 0); lbl.Position = UDim2.new(0, 8, 0, 0); lbl.BackgroundTransparency = 1; lbl.Text = ";"..cmd; lbl.TextXAlignment = Enum.TextXAlignment.Left
+        local row = Instance.new("Frame", cmdScroll); row.Size = UDim2.new(1, 0, 0, 28); row.BackgroundColor3 = Color3.fromRGB(240, 248, 255); Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
+        local lbl = Instance.new("TextLabel", row); lbl.Size = UDim2.new(0.7, 0, 1, 0); lbl.Position = UDim2.new(0, 8, 0, 0); lbl.BackgroundTransparency = 1; lbl.Text = ";"..cmd; lbl.TextXAlignment = Enum.TextXAlignment.Left; lbl.TextSize = 11
         local del = Instance.new("TextButton", row); del.Size = UDim2.new(0.2, 0, 0.8, 0); del.Position = UDim2.new(0.75, 0, 0.1, 0); del.BackgroundColor3 = Color3.fromRGB(255, 100, 100); del.Text = "X"; del.TextColor3 = Color3.fromRGB(255, 255, 255); Instance.new("UICorner", del).CornerRadius = UDim.new(0, 4)
         del.MouseButton1Click:Connect(function() table.remove(currentCommands, i); refreshCmdList(); updateResult() end)
     end
